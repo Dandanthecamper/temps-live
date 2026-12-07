@@ -1,0 +1,14 @@
+{
+  "name": "temps-live",
+  "payloads": [
+    {
+      "name": "Temps Live",
+      "filename": "temps-live.elf",
+      "url": "https://github.com/Dandanthecamper/temps-live/releases/download/v1.0.1/temps-live.elf",
+      "description": "Live CPU and SoC temperatures. After loading, open http://PS5-IP:9123 in a browser (refresh every second).",
+      "version": "v1.0.1",
+      "category": "Monitoring",
+      "checksum": "0fd34201fdb7c5534592ca24b0dd9d314c2ce02428b85392048f48f31c239e99"
+    }
+  ]
+}
