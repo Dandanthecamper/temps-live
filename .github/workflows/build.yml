@@ -1,0 +1,47 @@
+name: build-release
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'temps-live.json'
+      - 'README.md'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y clang-18 lld-18 wget unzip
+      - name: Install PS5 payload SDK
+        run: |
+          wget -q https://github.com/ps5-payload-dev/sdk/releases/latest/download/ps5-payload-sdk.zip
+          sudo unzip -q -d /opt ps5-payload-sdk.zip
+      - name: Build
+        run: PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make
+      - name: Release and JSON source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export TAG="v1.0.${{ github.run_number }}"
+          export SUM=$(sha256sum temps-live.elf | cut -d' ' -f1)
+          gh release create "$TAG" temps-live.elf --title "Temps Live $TAG" --notes "sha256: $SUM"
+          python3 - <<'PY'
+          import json, os
+          d = {"name": "temps-live", "payloads": [{
+            "name": "Temps Live",
+            "filename": "temps-live.elf",
+            "url": "https://github.com/Dandanthecamper/temps-live/releases/download/%s/temps-live.elf" % os.environ["TAG"],
+            "description": "Live CPU and SoC temperatures. After loading, open http://PS5-IP:9123 in a browser (refresh every second).",
+            "version": os.environ["TAG"],
+            "category": "Monitoring",
+            "checksum": os.environ["SUM"]}]}
+          open("temps-live.json", "w").write(json.dumps(d, indent=2) + "\n")
+          PY
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add temps-live.json
+          git commit -m "Update JSON source for $TAG"
+          git push
